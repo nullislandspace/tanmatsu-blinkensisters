@@ -1,5 +1,9 @@
 PORT ?= /dev/ttyACM0
-BADGELINKPORT ?= $(PORT)
+# BadgeLink transport. Empty (the default) means raw USB through libusb, the
+# only thing the Tanmatsu exposes in BadgeLink mode (16d0:0f9a, vendor interface
+# ff:00:00, no CDC-ACM, so there is no /dev/ttyACM* for it). host:port
+# selects a TCP proxy, anything else a serial device.
+BADGELINKPORT ?=
 
 IDF_PATH ?= $(shell cat .IDF_PATH 2>/dev/null || echo `pwd`/esp-idf)
 IDF_TOOLS_PATH ?= $(shell cat .IDF_TOOLS_PATH 2>/dev/null || echo `pwd`/esp-idf-tools)
@@ -52,8 +56,9 @@ all: build
 
 # Badgelink
 
-# Determine badgelink connection argument: --tcp for host:port, --port for serial devices
-BADGELINK_CONN := $(if $(findstring :,$(BADGELINKPORT)),--tcp $(BADGELINKPORT),--port $(BADGELINKPORT))
+# Determine badgelink connection argument: --tcp for host:port, --port for
+# serial devices, nothing at all for raw USB (badgelink.sh then uses libusb).
+BADGELINK_CONN := $(if $(BADGELINKPORT),$(if $(findstring :,$(BADGELINKPORT)),--tcp $(BADGELINKPORT),--port $(BADGELINKPORT)),)
 
 .PHONY: badgelink
 badgelink:
@@ -63,6 +68,9 @@ badgelink:
 	cd badgelink/tools; ./install.sh
 
 APP_SLUG ?= at.cavac.blinkensisters
+# Version stored in the badge AppFS entry (NVS integer). Kept equal to the
+# metadata.json revision so the badge sees a new app instead of the old one.
+APP_VERSION ?= 4
 # Kept in step with VERSION in main/shared/globals.h, which names the data dir.
 GAME_VERSION := $(shell sed -n 's/^#define VERSION "\(.*\)"/\1/p' main/shared/globals.h)
 APP_INSTALL_BASE_PATH ?= /sd/apps/
@@ -90,7 +98,7 @@ ASSETS = $(shell python3 -c "import json;print(' '.join(x['source_file'] for x i
 install: build
 	@echo "=== Installing application ==="
 	@echo "Uploading application.bin to AppFS as $(APP_SLUG)..."
-	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) appfs upload $(APP_SLUG) "BlinkenSisters" 0 ../../$(BUILD)/tanmatsu-blinkensisters.bin
+	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) appfs upload $(APP_SLUG) "BlinkenSisters" $(APP_VERSION) ../../$(BUILD)/tanmatsu-blinkensisters.bin
 	@echo "Creating directory $(APP_INSTALL_PATH)..."
 	cd badgelink/tools; ./badgelink.sh $(BADGELINK_CONN) fs mkdir $(APP_INSTALL_PATH) || true
 	@echo "Uploading metadata.json..."

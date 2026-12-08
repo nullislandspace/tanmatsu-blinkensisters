@@ -1,10 +1,12 @@
 dependencies:
   idf: ">=5.5.1"
-  # Exact pins: this project is frozen on ESP-IDF 5.5.x (see idf6_sd_fuckup.md).
-  # es8156 0.1.0 dropped es8156_config_t.concurrency_semaphore, which
-  # badge-bsp 0.8.0 sets, so es8156 must stay on 0.0.3.
-  badgeteam/badge-bsp: "=0.8.0"
-  nicolaielectronics/es8156: "=0.0.3"
+  # BSP 2 brings mipi_dsi_abstraction 2.0.1, which reads the panel ID and uses
+  # the ST7701 init sequence that belongs to it. The old driver only knows the
+  # original sequence, which can damage the newer Tanmatsu displays.
+  # BSP 2 also owns the SD card power/reset and mounts it for us (main/sdcard.c),
+  # and pins es8156 0.1.0 itself -- the 0.0.3 cap that badge-bsp 0.8.0 needed is
+  # gone with it.
+  badgeteam/badge-bsp: "=2.0.3"
   # WiFi for the addon downloader, the same pin tanmatsu-discord uses on this
   # IDF/BSP combination.
   nicolaielectronics/tanmatsu-wifi: "=1.2.0"

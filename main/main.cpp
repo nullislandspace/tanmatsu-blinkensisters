@@ -15,9 +15,6 @@ extern "C" {
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sdcard.h"
-
-// bsp_audio_initialize is not in public bsp/audio.h — use extern declaration
-extern esp_err_t bsp_audio_initialize(uint32_t rate);
 }
 
 #include "pal/pal_screen.h"
@@ -145,7 +142,7 @@ extern "C" void app_main(void) {
         .display = {
             // RGB565: matches the surface format, and halves both the
             // rotation's output and the panel transfer.
-            .requested_color_format = LCD_COLOR_PIXEL_FORMAT_RGB565,
+            .requested_color_format = BSP_DISPLAY_COLOR_FORMAT_16_565RGB,
             .num_fbs = 1,
         },
     };
@@ -168,12 +165,12 @@ extern "C" void app_main(void) {
         // Continue anyway — game will log errors when it tries to open files
     }
 
-    // Audio: initialize codec + I2S at 44100 Hz (see tanmatsu-tadoom for sequence)
-    // bsp_audio_set_rate() calls i2s_channel_reconfig_std_clock() which requires
-    // the channel to be disabled first.
+    // Audio: BSP 2 initializes the codec and I2S at 44100 Hz inside
+    // bsp_device_initialize(). bsp_audio_set_rate() calls
+    // i2s_channel_reconfig_std_clock(), which requires the channel to be
+    // disabled first, so the reconfiguration is still wrapped in disable/enable.
     {
         i2s_chan_handle_t i2s_handle = NULL;
-        bsp_audio_initialize(44100);
         bsp_audio_get_i2s_handle(&i2s_handle);
         if (i2s_handle) {
             i2s_channel_disable(i2s_handle);

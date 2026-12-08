@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
-// Initialize SD card power and mount filesystem at /sd
+// Mount the SD card at /sd through the BSP storage layer
 esp_err_t sdcard_init(void);
 
 // Check if SD card is mounted
